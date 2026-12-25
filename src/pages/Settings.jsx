@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Database,
+  LogOut,
   Moon,
   RotateCcw,
   Save,
@@ -8,6 +10,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useExpense } from '../context/ExpenseContext';
 import { CURRENCIES } from '../utils/constants';
 import { formatCurrency } from '../utils/formatCurrency';
@@ -23,6 +26,8 @@ function getInitials(name = '') {
 }
 
 export default function Settings({ onMenuClick }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const {
     transactions,
     budgets,
@@ -33,8 +38,7 @@ export default function Settings({ onMenuClick }) {
     resetApplicationData,
   } = useExpense();
 
-  const [userName, setUserName] = useState(settings.userName || '');
-  const [userEmail, setUserEmail] = useState(settings.userEmail || '');
+  const [userName, setUserName] = useState(settings.userName || user?.fullName || '');
   const [nameError, setNameError] = useState('');
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -42,9 +46,8 @@ export default function Settings({ onMenuClick }) {
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
 
   useEffect(() => {
-    setUserName(settings.userName || '');
-    setUserEmail(settings.userEmail || '');
-  }, [settings.userName, settings.userEmail]);
+    setUserName(settings.userName || user?.fullName || '');
+  }, [settings.userName, user?.fullName]);
 
   function handleProfileSave(event) {
     event.preventDefault();
@@ -60,8 +63,12 @@ export default function Settings({ onMenuClick }) {
     setNameError('');
     updateSettings({
       userName: trimmed,
-      userEmail: userEmail.trim(),
     });
+  }
+
+  function handleLogout() {
+    logout();
+    navigate('/signin', { replace: true });
   }
 
   function handleCurrencySelect(code) {
@@ -130,22 +137,34 @@ export default function Settings({ onMenuClick }) {
 
                 <div className="form-group">
                   <label htmlFor="settings-email" className="form-label">
-                    Email (Optional)
+                    Account Email
                   </label>
                   <input
                     id="settings-email"
                     type="email"
                     className="form-input"
-                    value={userEmail}
-                    onChange={(e) => setUserEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    value={user?.email || settings.userEmail || ''}
+                    readOnly
+                    disabled
+                    style={{ opacity: 0.72, cursor: 'not-allowed' }}
                   />
+                  <span className="form-hint">
+                    Used to sign in and isolate your account data locally.
+                  </span>
                 </div>
 
-                <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <button type="submit" className="btn btn-primary">
                     <Save size={16} />
                     <span>Save Profile</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger-outline"
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={16} />
+                    <span>Sign Out</span>
                   </button>
                 </div>
               </div>

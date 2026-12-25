@@ -43,6 +43,7 @@ export default function Dashboard({ onMenuClick }) {
     settings,
     addTransaction,
     updateBudgets,
+    loadDemoData,
   } = useExpense();
 
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -270,13 +271,24 @@ export default function Dashboard({ onMenuClick }) {
             </div>
 
             {recentTransactions.length === 0 ? (
-              <EmptyState
-                icon={Receipt}
-                title="No transactions yet"
-                description="Start tracking your finances by adding your first income or expense."
-                actionLabel="Add Transaction"
-                onAction={() => setIsTxModalOpen(true)}
-              />
+              <div>
+                <EmptyState
+                  icon={Receipt}
+                  title="No transactions yet"
+                  description="Start tracking your finances by adding your first income or expense, or load sample data to explore."
+                  actionLabel="Add Transaction"
+                  onAction={() => setIsTxModalOpen(true)}
+                />
+                <div style={{ textAlign: 'center', marginTop: -22, paddingBottom: 16 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={loadDemoData}
+                  >
+                    Load Sample Demo Data
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="recent-list">
                 {recentTransactions.map((tx) => {

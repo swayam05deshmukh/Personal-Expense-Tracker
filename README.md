@@ -4,6 +4,11 @@ A responsive, modern Personal Expense Tracker built with **React 19**, **Vite**,
 
 ## Features
 
+- **Authentication & Multi-Account Workspaces (Simulated)**:
+  - **Landing Page**, **Sign Up**, and **Sign In** screens with form validation, password requirements, Show/Hide password toggle, Remember Me (`localStorage` vs `sessionStorage`), duplicate email prevention, and loading states.
+  - **Protected Routes**: Unauthenticated users can only access `/`, `/signin`, and `/signup`; authenticated users are routed to `/dashboard`, `/transactions`, `/analytics`, and `/settings`.
+  - **User-Specific Storage**: Each registered account stores its own isolated transactions, budgets, and preferences under user-scoped keys (`finflow_user_<userId>_*`).
+  - *Note*: Authentication is simulated client-side using LocalStorage strictly for portfolio demonstration and is not production-secure.
 - **Dashboard**: Real-time Total Balance, Total Income, Total Expenses, Monthly Savings cards, monthly Income vs Expense bar chart, Expense Breakdown pie chart, recent transactions list, monthly budget progress bars, and warning/exceeded alerts (80% & 100%).
 - **Transactions Management**: Full CRUD with modal add/edit form, input validation, search by title, filter by type/category/date range, sort by newest/oldest/amount, filtered totals summary, and delete confirmation dialog.
 - **Financial Analytics**: Interactive Recharts visualizations for monthly income vs expenses, category-wise breakdown, monthly spending trends, savings trend, highest spending category, average monthly expenses, and date-range / specific month filters.
@@ -54,13 +59,18 @@ src/
     TransactionForm.jsx
     TransactionTable.jsx
   context/
+    AuthContext.jsx
     ExpenseContext.jsx
   pages/
     Analytics.jsx
     Dashboard.jsx
+    Landing.jsx
     Settings.jsx
+    SignIn.jsx
+    SignUp.jsx
     Transactions.jsx
   utils/
+    authStorage.js
     calculations.js
     constants.js
     demoData.js

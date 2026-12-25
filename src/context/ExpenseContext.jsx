@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useMemo } 
 import { DEFAULT_BUDGETS, DEFAULT_SETTINGS } from '../utils/constants';
 import { createDemoTransactions } from '../utils/demoData';
 import { generateTransactionId } from '../utils/calculations';
+import { useAuth } from './AuthContext';
 import {
   hasStoredTransactions,
   loadTransactions,
@@ -16,45 +17,76 @@ import {
 
 const ExpenseContext = createContext(null);
 
-function getInitialTransactions() {
-  if (hasStoredTransactions()) {
-    const stored = loadTransactions();
+function getInitialTransactionsForUser(user) {
+  if (!user?.id) return [];
+  if (hasStoredTransactions(user.id)) {
+    const stored = loadTransactions(user.id);
     if (stored !== null) return stored;
   }
-  if (!isInitialized()) {
-    const demo = createDemoTransactions();
-    saveTransactions(demo);
-    markInitialized();
-    return demo;
+  if (!isInitialized(user.id)) {
+    // New registered accounts start with a clean, isolated transaction list
+    saveTransactions(user.id, []);
+    markInitialized(user.id);
+    return [];
   }
   return [];
 }
 
+function getInitialSettingsForUser(user, globalTheme) {
+  if (!user?.id) {
+    return {
+      ...DEFAULT_SETTINGS,
+      theme: globalTheme || 'light',
+    };
+  }
+  return loadSettings(user.id, {
+    userName: user.fullName || DEFAULT_SETTINGS.userName,
+    userEmail: user.email || '',
+    theme: globalTheme || 'light',
+  });
+}
+
 export function ExpenseProvider({ children }) {
-  const [transactions, setTransactions] = useState(getInitialTransactions);
-  const [budgets, setBudgets] = useState(loadBudgets);
-  const [settings, setSettings] = useState(loadSettings);
+  const { user, globalTheme, setGlobalTheme, updateUserProfile } = useAuth();
+  const userId = user?.id || null;
+
+  const [transactions, setTransactions] = useState(() =>
+    getInitialTransactionsForUser(user)
+  );
+  const [budgets, setBudgets] = useState(() =>
+    userId ? loadBudgets(userId) : DEFAULT_BUDGETS
+  );
+  const [settings, setSettings] = useState(() =>
+    getInitialSettingsForUser(user, globalTheme)
+  );
   const [toasts, setToasts] = useState([]);
 
-  // Sync theme to document root
+  // Sync theme globally & on document root
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', settings.theme || 'light');
-  }, [settings.theme]);
+    const activeTheme = settings.theme || globalTheme || 'light';
+    document.documentElement.setAttribute('data-theme', activeTheme);
+    if (userId && activeTheme !== globalTheme) {
+      setGlobalTheme(activeTheme);
+    }
+  }, [settings.theme, globalTheme, setGlobalTheme, userId]);
 
-  // Persist transactions whenever updated
+  // Persist user-scoped transactions whenever updated
   useEffect(() => {
-    saveTransactions(transactions);
-  }, [transactions]);
+    if (!userId) return;
+    saveTransactions(userId, transactions);
+  }, [userId, transactions]);
 
-  // Persist budgets whenever updated
+  // Persist user-scoped budgets whenever updated
   useEffect(() => {
-    saveBudgets(budgets);
-  }, [budgets]);
+    if (!userId) return;
+    saveBudgets(userId, budgets);
+  }, [userId, budgets]);
 
-  // Persist settings whenever updated
+  // Persist user-scoped settings whenever updated
   useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+    if (!userId) return;
+    saveSettings(userId, settings);
+  }, [userId, settings]);
 
   const showToast = useCallback((message, type = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -136,11 +168,14 @@ export function ExpenseProvider({ children }) {
         ...prev,
         ...partial,
       }));
+      if (partial.userName && userId) {
+        updateUserProfile({ fullName: partial.userName });
+      }
       if (!silent) {
         showToast('Preferences updated.', 'success');
       }
     },
-    [showToast]
+    [showToast, updateUserProfile, userId]
   );
 
   const toggleTheme = useCallback(() => {
@@ -150,20 +185,32 @@ export function ExpenseProvider({ children }) {
     }));
   }, []);
 
+  const loadDemoData = useCallback(() => {
+    const demo = createDemoTransactions();
+    setTransactions(demo);
+    if (userId) markInitialized(userId);
+    showToast('Sample demo transactions loaded for your account.', 'info');
+  }, [showToast, userId]);
+
   const clearAllTransactions = useCallback(() => {
     setTransactions([]);
-    markInitialized();
+    if (userId) markInitialized(userId);
     showToast('All transactions have been cleared.', 'warning');
-  }, [showToast]);
+  }, [showToast, userId]);
 
   const resetApplicationData = useCallback(() => {
     const demo = createDemoTransactions();
     setTransactions(demo);
     setBudgets(DEFAULT_BUDGETS);
-    setSettings(DEFAULT_SETTINGS);
-    markInitialized();
-    showToast('Application reset to default demo data.', 'info');
-  }, [showToast]);
+    setSettings({
+      ...DEFAULT_SETTINGS,
+      userName: user?.fullName || DEFAULT_SETTINGS.userName,
+      userEmail: user?.email || '',
+      theme: settings.theme || 'light',
+    });
+    if (userId) markInitialized(userId);
+    showToast('Account data reset with default budgets and sample transactions.', 'info');
+  }, [showToast, userId, user, settings.theme]);
 
   const value = useMemo(
     () => ({
@@ -177,6 +224,7 @@ export function ExpenseProvider({ children }) {
       updateBudgets,
       updateSettings,
       toggleTheme,
+      loadDemoData,
       clearAllTransactions,
       resetApplicationData,
       showToast,
@@ -193,6 +241,7 @@ export function ExpenseProvider({ children }) {
       updateBudgets,
       updateSettings,
       toggleTheme,
+      loadDemoData,
       clearAllTransactions,
       resetApplicationData,
       showToast,

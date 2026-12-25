@@ -1,10 +1,19 @@
-import { Calendar, Menu, Moon, Plus, Sun } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Calendar, LogOut, Menu, Moon, Plus, Sun } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useExpense } from '../context/ExpenseContext';
 import { getCurrentMonthYearLabel } from '../utils/formatCurrency';
 
 export default function Header({ title, subtitle, onMenuClick, onAddClick, actions }) {
+  const { logout } = useAuth();
   const { settings, toggleTheme } = useExpense();
+  const navigate = useNavigate();
   const currentMonthLabel = getCurrentMonthYearLabel();
+
+  function handleLogout() {
+    logout();
+    navigate('/signin', { replace: true });
+  }
 
   return (
     <header className="top-header">
@@ -37,6 +46,16 @@ export default function Header({ title, subtitle, onMenuClick, onAddClick, actio
           aria-label={settings.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
         >
           {settings.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        <button
+          type="button"
+          className="icon-btn danger"
+          onClick={handleLogout}
+          title="Sign Out"
+          aria-label="Sign Out"
+        >
+          <LogOut size={17} />
         </button>
 
         {actions}
